@@ -172,7 +172,7 @@
   </main>
 
   <script>
-    const API_URL = "http://127.0.0.1:3000/api/auth";
+    const API_URL = "/api/auth";
 
     const authForm = document.getElementById("authForm");
     const accountNameInput = document.getElementById("accountName");
@@ -224,11 +224,11 @@
 
         if (res.ok && type === "LOGIN" && text === "Login success") {
           sessionStorage.setItem("username", name);
-          window.location.href = "http://127.0.0.1:3000/main.html";
+          window.location.href = "/main.html";
         }
       } catch (err) {
         showStatus(
-          "Không kết nối được tới Client bridge (127.0.0.1:3000). Hãy chắc chắn bạn đã chạy frontend/Client.java.",
+          "Không kết nối được tới Client bridge. Hãy chắc chắn máy chủ đã chạy frontend/Client.java.",
           "error"
         );
       } finally {

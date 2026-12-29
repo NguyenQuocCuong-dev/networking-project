@@ -33,7 +33,7 @@ import backend.server.dto.SendMessageRequestDto;
 
 public class Server {
     private static final int port = 8080;
-    private static final String host = "127.0.0.1";
+    private static final String host = "192.168.1.33";
     private static final long ONLINE_TIMEOUT_MS = 10_000L;
     private static final List<Client> onl = new CopyOnWriteArrayList<>();
     private static final ConcurrentHashMap<String, Long> lastSeen = new ConcurrentHashMap<>();

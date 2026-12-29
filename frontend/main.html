@@ -1011,7 +1011,7 @@
       const afterId = lastMessageIdByUser.get(chatKey) || 0;
       try {
         const url =
-          "http://127.0.0.1:3000/api/messages?user1=" +
+          "/api/messages?user1=" +
           encodeURIComponent(loggedInUser) +
           "&user2=" +
           encodeURIComponent(chatKey) +
@@ -1155,7 +1155,7 @@
           const wrapper = document.createElement("div");
           wrapper.className = "file-attachment";
           const baseUrl =
-            "http://127.0.0.1:3000/api/files/download?id=" +
+            "/api/files/download?id=" +
             encodeURIComponent(String(msg.id));
 
           if (isImageFile(msg.content)) {
@@ -1216,7 +1216,7 @@
           content: trimmed,
         }).toString();
 
-        const res = await fetch("http://127.0.0.1:3000/api/messages/send", {
+        const res = await fetch("/api/messages/send", {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -1244,7 +1244,7 @@
         }
       } catch (err) {
         messageInput.value = trimmed;
-        showChatError("Không kết nối được tới Client bridge (127.0.0.1:3000).");
+        showChatError("Không kết nối được tới Client bridge.");
       } finally {
         sendBtn.disabled = !activeChat;
       }
@@ -1278,7 +1278,7 @@
 
       try {
         const url =
-          "http://127.0.0.1:3000/api/files/send?sender=" +
+          "/api/files/send?sender=" +
           encodeURIComponent(loggedInUser) +
           "&receiver=" +
           encodeURIComponent(targetKey) +
@@ -1310,7 +1310,7 @@
           renderMessages();
         }
       } catch (err) {
-        showChatError("Không kết nối được tới Client bridge (127.0.0.1:3000).");
+        showChatError("Không kết nối được tới Client bridge.");
       } finally {
         fileBtn.disabled = !activeChat;
         sendBtn.disabled = !activeChat;
@@ -1384,7 +1384,7 @@
       groupNameInput.focus();
 
       try {
-        const res = await fetch("http://127.0.0.1:3000/api/users");
+        const res = await fetch("/api/users");
         if (!res.ok) {
           throw new Error("Không tải được danh sách tài khoản.");
         }
@@ -1444,7 +1444,7 @@
       }
       try {
         const res = await fetch(
-          "http://127.0.0.1:3000/api/groups?user=" + encodeURIComponent(loggedInUser)
+          "/api/groups?user=" + encodeURIComponent(loggedInUser)
         );
         if (!res.ok) {
           return;
@@ -1488,7 +1488,7 @@
         return;
       }
       logoutSent = true;
-      const url = "http://127.0.0.1:3000/api/logout";
+      const url = "/api/logout";
       const payload = new URLSearchParams({ name: loggedInUser });
       const sent = navigator.sendBeacon ? navigator.sendBeacon(url, payload) : false;
       if (!sent) {
@@ -1555,7 +1555,7 @@
           members: checked.join(","),
         }).toString();
 
-        const res = await fetch("http://127.0.0.1:3000/api/groups/create", {
+        const res = await fetch("/api/groups/create", {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -1581,7 +1581,7 @@
           members: [loggedInUser, ...checked],
         });
       } catch (err) {
-        showGroupModalError("Không kết nối được tới Client bridge (127.0.0.1:3000).");
+        showGroupModalError("Không kết nối được tới Client bridge.");
       } finally {
         submitGroupBtn.disabled = false;
       }
@@ -1615,8 +1615,8 @@
     async function fetchOnlineUsers() {
       try {
         const url = loggedInUser
-          ? "http://127.0.0.1:3000/api/online?user=" + encodeURIComponent(loggedInUser)
-          : "http://127.0.0.1:3000/api/online";
+          ? "/api/online?user=" + encodeURIComponent(loggedInUser)
+          : "/api/online";
         const res = await fetch(url);
         if (!res.ok) {
           return;

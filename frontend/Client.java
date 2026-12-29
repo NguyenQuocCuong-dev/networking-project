@@ -7,7 +7,10 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.net.ConnectException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
@@ -17,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +34,19 @@ import frontend.dto.RequestLoginDto;
 
 public class Client {
     private static final int port = 8080;
-    private static final String host = "127.0.0.1";
+    private static String host = "127.0.0.1";
+    private static final String WEB_HOST = "0.0.0.0";
     private static final int WEB_PORT = 3000;
     private static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
 
     public static void main(String[] args) {
+        if (args.length > 0 && !args[0].isBlank()) {
+            host = args[0].trim();
+        }
         Client client = new Client();
 
         try {
-            HttpServer httpServer = HttpServer.create(new InetSocketAddress(host, WEB_PORT), 0);
+            HttpServer httpServer = HttpServer.create(new InetSocketAddress(WEB_HOST, WEB_PORT), 0);
             httpServer.setExecutor(Executors.newCachedThreadPool());
 
             httpServer.createContext("/", exchange -> {
@@ -68,9 +76,32 @@ public class Client {
             httpServer.createContext("/api/users", exchange -> handleAllUsersRequest(exchange, client));
 
             httpServer.start();
-            System.out.println("Client bridge running at http://127.0.0.1:" + WEB_PORT + "/Login.html");
+            System.out.println("Backend TCP server: " + host + ":" + port);
+            System.out.println("Local URL: http://127.0.0.1:" + WEB_PORT + "/Login.html");
+            printLanUrls();
         } catch (IOException ex) {
             System.err.println(ex.getMessage());
+        }
+    }
+
+    private static void printLanUrls() {
+        try {
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface ni = interfaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) {
+                    continue;
+                }
+                Enumeration<InetAddress> addresses = ni.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress addr = addresses.nextElement();
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        System.out.println("LAN URL: http://" + addr.getHostAddress() + ":" + WEB_PORT + "/Login.html");
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // ignore network interface discovery errors
         }
     }
 
@@ -122,7 +153,7 @@ public class Client {
             String serverResponse = client.loginRequestHandle(socket, dto);
             sendText(exchange, 200, serverResponse, "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -160,7 +191,7 @@ public class Client {
             List<String> onlineList = client.getOnlineClient(socket, user);
             sendText(exchange, 200, String.join("\n", onlineList), "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -203,7 +234,7 @@ public class Client {
             String serverResponse = client.logoutRequestHandle(socket, name);
             sendText(exchange, 200, serverResponse, "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -269,7 +300,7 @@ public class Client {
             }
             sendText(exchange, 400, serverResponse, "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -340,7 +371,7 @@ public class Client {
             }
             sendText(exchange, 200, "[" + String.join(",", items) + "]", "application/json; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -417,7 +448,7 @@ public class Client {
             }
             sendText(exchange, 400, serverResponse, "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -497,7 +528,7 @@ public class Client {
                 out.write(fileBytes);
             }
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -566,7 +597,7 @@ public class Client {
                     : serverResponse;
             sendText(exchange, 400, message, "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -635,7 +666,7 @@ public class Client {
             }
             sendText(exchange, 200, "[" + String.join(",", items) + "]", "application/json; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
@@ -669,7 +700,7 @@ public class Client {
             List<String> list = client.getAllUsersHandle(socket);
             sendText(exchange, 200, String.join("\n", list), "text/plain; charset=UTF-8");
         } catch (ConnectException ex) {
-            sendText(exchange, 502, "Không kết nối được tới backend Server (127.0.0.1:8080)",
+            sendText(exchange, 502, "Không kết nối được tới backend Server (" + host + ":" + port + ")",
                     "text/plain; charset=UTF-8");
         } catch (SocketTimeoutException ex) {
             sendText(exchange, 504,
